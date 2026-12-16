@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'i18n.dart';
 import 'kategoriler.dart';
 import 'models.dart';
+import 'piti_link.dart';
 import 'store.dart';
 
 /// Ödeme günü bildirimleri (Android). Windows'ta uygulama açılınca Özet'teki "Ödendi mi?" kartı sorar.
@@ -70,8 +71,33 @@ class Bildirim {
     _bekle = Timer(const Duration(milliseconds: 800), planla);
   }
 
+  static final _pitiyeSoylenen = <String>{};
+
+  /// Windows'ta bildirim yok; Pıtı açıksa ödeme gününü ona söyletir (her ödeme için günde bir kez).
+  static void _pitiyeSoyle() {
+    if (!Platform.isWindows) return;
+    try {
+      final s = Store.i;
+      if (!s.bildirim) return;
+      final simdi = DateTime.now();
+      final bugun = gunBasi(simdi);
+      final yarin = DateTime(bugun.year, bugun.month, bugun.day + 1);
+      void soyle(Tekrar t, String tur, String metin) {
+        final anahtar = '${t.duzenli.id}|${t.donem}|$tur|${bugun.year}-${bugun.month}-${bugun.day}';
+        if (_pitiyeSoylenen.add(anahtar)) PitiLink.send('bill', text: metin, source: 'Terazi');
+      }
+      for (final t in s.sorulacaklar(simdi)) {
+        if (t.tarih == bugun) soyle(t, 'bugun', Lx('Bugün ödeme günü: ${t.duzenli.ad}', 'Payment due today: ${t.duzenli.ad}'));
+      }
+      for (final t in s.yaklasanlar(simdi)) {
+        if (t.tarih == yarin) soyle(t, 'yarin', Lx('${t.duzenli.ad} yarın ödenecek', '${t.duzenli.ad} is due tomorrow'));
+      }
+    } catch (_) {}
+  }
+
   /// Önümüzdeki iki ayın hatırlatmalarını baştan kurar.
   static Future<void> planla() async {
+    _pitiyeSoyle();
     if (!_hazir) return;
     final s = Store.i;
     try {

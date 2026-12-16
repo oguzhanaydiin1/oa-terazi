@@ -1,3 +1,7 @@
+## 0.3.3
+
+- Pıtı bağlantısı: Windows'ta Pıtı (OA Labs masaüstü yol arkadaşı) açıksa ödeme gününü ve ertesi günü olan ödemeleri o söyler. Pıtı kapalıysa hiçbir şey değişmez.
+
 ## 0.3.2
 
 - Ayarlar → Uygulama hakkında: "Bir kahve ısmarla" düğmesi. Terazi ücretsiz ve reklamsız; isteyen buradan destek olabilir
